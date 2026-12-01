@@ -56,68 +56,42 @@
         <div>
           <p class="eyebrow"><span class="eyebrow-mark"></span> RED LOCAL <span class="eyebrow-divider">/</span> TELEMETRÍA</p>
           <h1>Monitoreo ambiental</h1>
-          <p class="intro-copy">Lecturas en vivo de tus dos módulos.</p>
+          <p class="intro-copy">Promedios de los dos DHT11 y lecturas individuales de cada sensor MQ.</p>
         </div>
         <div class="system-chip">
           <span class="system-chip-dot"></span>
-          <span>2 módulos <span class="chip-divider">·</span> 4 sensores</span>
+          <span>2 módulos <span class="chip-divider">·</span> 4 indicadores</span>
         </div>
       </section>
 
-      <section class="module-section" aria-labelledby="module1-title">
+      <section class="module-section" aria-labelledby="metrics-title">
         <div class="section-heading">
           <div class="module-title-group">
             <span class="module-index">01</span>
             <div>
-              <h2 id="module1-title">Photon 1</h2>
-              <p>DHT11 <span>+</span> MQ-6</p>
+              <h2 id="metrics-title">Resumen de lecturas</h2>
+              <p>Promedios ambientales <span>+</span> sensores de gas</p>
             </div>
           </div>
-          <span class="module-link"><span></span> MÓDULO 1</span>
         </div>
         <div class="metrics-grid">
-          <article class="metric-card" data-metric="temperature1">
-            <div class="metric-topline"><span class="metric-label">Temperatura</span><span class="metric-symbol temperature-symbol" aria-hidden="true">°</span></div>
-            <div class="metric-reading"><span class="metric-value" id="temperature1-value">--.-</span><span class="metric-unit">°C</span></div>
-            <div class="metric-bottom"><span class="metric-state" id="temperature1-state">Sin datos</span><span class="metric-source">DHT11</span></div>
+          <article class="metric-card" data-metric="averageTemperature">
+            <div class="metric-topline"><span class="metric-label">Temperatura media</span><span class="metric-symbol temperature-symbol" aria-hidden="true">°</span></div>
+            <div class="metric-reading"><span class="metric-value" id="averageTemperature-value">--.-</span><span class="metric-unit">°C</span></div>
+            <div class="metric-bottom"><span class="metric-state" id="averageTemperature-state">Esperando ambos DHT11</span><span class="metric-source">2 DHT11</span></div>
           </article>
-          <article class="metric-card" data-metric="humidity1">
-            <div class="metric-topline"><span class="metric-label">Humedad</span><span class="metric-symbol humidity-symbol" aria-hidden="true">%</span></div>
-            <div class="metric-reading"><span class="metric-value" id="humidity1-value">--</span><span class="metric-unit">%</span></div>
-            <div class="metric-bottom"><span class="metric-state" id="humidity1-state">Sin datos</span><span class="metric-source">DHT11</span></div>
+          <article class="metric-card" data-metric="averageHumidity">
+            <div class="metric-topline"><span class="metric-label">Humedad media</span><span class="metric-symbol humidity-symbol" aria-hidden="true">%</span></div>
+            <div class="metric-reading"><span class="metric-value" id="averageHumidity-value">--.-</span><span class="metric-unit">%</span></div>
+            <div class="metric-bottom"><span class="metric-state" id="averageHumidity-state">Esperando ambos DHT11</span><span class="metric-source">2 DHT11</span></div>
           </article>
           <article class="metric-card" data-metric="mq6">
-            <div class="metric-topline"><span class="metric-label">MQ-6</span><span class="metric-symbol gas-symbol" aria-hidden="true">∿</span></div>
+            <div class="metric-topline"><span class="metric-label">MQ-6 · Photon</span><span class="metric-symbol gas-symbol" aria-hidden="true">∿</span></div>
             <div class="metric-reading"><span class="metric-value" id="mq6-value">----</span><span class="metric-unit">ADC</span></div>
             <div class="metric-bottom"><span class="metric-state" id="mq6-state">Sin datos</span><span class="metric-source">0–4095</span></div>
           </article>
-        </div>
-      </section>
-
-      <section class="module-section" aria-labelledby="module2-title">
-        <div class="section-heading">
-          <div class="module-title-group">
-            <span class="module-index">02</span>
-            <div>
-              <h2 id="module2-title">ESP8266</h2>
-              <p>DHT11 <span>+</span> MQ-2</p>
-            </div>
-          </div>
-          <span class="module-link"><span></span> MÓDULO 2</span>
-        </div>
-        <div class="metrics-grid">
-          <article class="metric-card" data-metric="temperature2">
-            <div class="metric-topline"><span class="metric-label">Temperatura</span><span class="metric-symbol temperature-symbol" aria-hidden="true">°</span></div>
-            <div class="metric-reading"><span class="metric-value" id="temperature2-value">--.-</span><span class="metric-unit">°C</span></div>
-            <div class="metric-bottom"><span class="metric-state" id="temperature2-state">Sin datos</span><span class="metric-source">DHT11</span></div>
-          </article>
-          <article class="metric-card" data-metric="humidity2">
-            <div class="metric-topline"><span class="metric-label">Humedad</span><span class="metric-symbol humidity-symbol" aria-hidden="true">%</span></div>
-            <div class="metric-reading"><span class="metric-value" id="humidity2-value">--</span><span class="metric-unit">%</span></div>
-            <div class="metric-bottom"><span class="metric-state" id="humidity2-state">Sin datos</span><span class="metric-source">DHT11</span></div>
-          </article>
           <article class="metric-card" data-metric="mq2">
-            <div class="metric-topline"><span class="metric-label">MQ-2</span><span class="metric-symbol gas-symbol" aria-hidden="true">∿</span></div>
+            <div class="metric-topline"><span class="metric-label">MQ-2 · ESP8266</span><span class="metric-symbol gas-symbol" aria-hidden="true">∿</span></div>
             <div class="metric-reading"><span class="metric-value" id="mq2-value">---</span><span class="metric-unit">ADC</span></div>
             <div class="metric-bottom"><span class="metric-state" id="mq2-state">Sin datos</span><span class="metric-source">0–1023</span></div>
           </article>
@@ -131,7 +105,7 @@
           <div class="alarm-copy">
             <span class="eyebrow">SEMÁFORO TÉRMICO</span>
             <strong id="temperature-alarm-label">Esperando temperatura</strong>
-            <span class="alarm-range">Verde &lt;30 °C · Amarillo 30–39.9 °C · Rojo ≥40 °C</span>
+            <span class="alarm-range">Alarma física del ESP8266 · Verde &lt;30 °C · Amarillo 30–39.9 °C · Rojo ≥40 °C</span>
             <span id="buzzer-control-status" aria-live="polite">Control del buzzer sin conexión</span>
           </div>
           <button class="buzzer-toggle" id="buzzer-toggle" type="button" disabled>Silenciar buzzer</button>
@@ -145,11 +119,11 @@
             <h2 id="history-title">Temperatura y humedad</h2>
           </div>
           <div class="chart-legend">
-            <span><i class="legend-swatch temp-one"></i>Photon 1</span>
-            <span><i class="legend-swatch temp-two"></i>ESP8266</span>
+            <span><i class="legend-swatch average-temperature"></i>Temperatura media</span>
+            <span><i class="legend-swatch average-humidity"></i>Humedad media</span>
           </div>
         </div>
-        <div class="chart-wrap"><canvas id="history-chart" aria-label="Historial de temperatura y humedad de ambos módulos"></canvas></div>
+        <div class="chart-wrap"><canvas id="history-chart" aria-label="Historial de temperatura y humedad medias de los dos módulos"></canvas></div>
       </section>
     </main>
 

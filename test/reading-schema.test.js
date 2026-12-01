@@ -67,7 +67,30 @@ test("merges fresh module readings and independently clears stale modules", () =
   assert.equal(dashboard.mq6, null);
   assert.equal(dashboard.temperature2, 24);
   assert.equal(dashboard.mq2, 300);
+  assert.equal(dashboard.averageTemperature, null);
+  assert.equal(dashboard.averageHumidity, null);
   assert.equal(dashboard.stale, false);
   assert.equal(dashboard.modules.photon.stale, true);
   assert.equal(dashboard.modules.esp8266.stale, false);
+});
+
+test("averages temperature and humidity only when both modules are fresh", () => {
+  const now = 200000;
+  const dashboard = buildDashboardReadings({
+    photon: {
+      readings: { temperature1: 22.5, humidity1: 48, mq6: 1000 },
+      updatedAt: new Date(now - 1000).toISOString(),
+      receivedAt: now - 1000
+    },
+    esp8266: {
+      readings: { temperature2: 24, humidity2: 51, mq2: 300 },
+      updatedAt: new Date(now - 500).toISOString(),
+      receivedAt: now - 500
+    }
+  }, now);
+
+  assert.equal(dashboard.averageTemperature, 23.25);
+  assert.equal(dashboard.averageHumidity, 49.5);
+  assert.equal(dashboard.mq6, 1000);
+  assert.equal(dashboard.mq2, 300);
 });

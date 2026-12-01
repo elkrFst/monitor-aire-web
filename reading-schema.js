@@ -84,6 +84,12 @@ function decodeBuzzerControl(value) {
   return { muted: value.muted };
 }
 
+function averageReadings(first, second) {
+  return Number.isFinite(first) && Number.isFinite(second)
+    ? (first + second) / 2
+    : null;
+}
+
 function buildDashboardReadings(records, now = Date.now()) {
   const readings = Object.fromEntries(
     Object.values(MODULE_FIELDS).flat().map(key => [key, null])
@@ -117,6 +123,8 @@ function buildDashboardReadings(records, now = Date.now()) {
 
   return {
     ...readings,
+    averageTemperature: averageReadings(readings.temperature1, readings.temperature2),
+    averageHumidity: averageReadings(readings.humidity1, readings.humidity2),
     updatedAt: latestRecord ? latestRecord.updatedAt : null,
     stale: freshRecords.length === 0,
     modules
@@ -128,5 +136,6 @@ module.exports = {
   MODULE_STALE_TIMEOUTS,
   buildDashboardReadings,
   decodeBuzzerControl,
-  decodeReadingUpdate
+  decodeReadingUpdate,
+  averageReadings
 };

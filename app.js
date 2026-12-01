@@ -1,10 +1,8 @@
 const HISTORY_LIMIT = 24;
 const metricDefinitions = {
-  temperature1: { digits: 1 },
-  humidity1: { digits: 0 },
+  averageTemperature: { digits: 1 },
+  averageHumidity: { digits: 1 },
   mq6: { digits: 0 },
-  temperature2: { digits: 1 },
-  humidity2: { digits: 0 },
   mq2: { digits: 0 }
 };
 const history = { labels: [], values: Object.fromEntries(
@@ -44,8 +42,13 @@ function asFiniteNumber(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function metricStatus(value) {
-  if (value === null) return { state: "unknown", label: "Sin datos" };
+function metricStatus(metric, value) {
+  if (value === null) {
+    const label = metric === "averageTemperature" || metric === "averageHumidity"
+      ? "Esperando ambos DHT11"
+      : "Sin datos";
+    return { state: "unknown", label };
+  }
   return { state: "connected", label: "Lectura recibida" };
 }
 
@@ -76,7 +79,7 @@ function setMetric(metric, value) {
   const output = document.getElementById(`${metric}-value`);
   const stateOutput = document.getElementById(`${metric}-state`);
   output.textContent = value === null ? "--" : value.toFixed(definition.digits);
-  const status = metricStatus(value);
+  const status = metricStatus(metric, value);
   stateOutput.textContent = status.label;
   card.dataset.state = status.state;
 }
@@ -205,7 +208,7 @@ function updateDashboard(payload) {
     latestValues[metric] = value;
     setMetric(metric, value);
   }
-  updateTemperatureAlarm(latestValues.temperature2);
+  updateTemperatureAlarm(asFiniteNumber(payload.temperature2));
 
   if (payload.updatedAt) {
     addToHistory(latestValues);
@@ -253,10 +256,8 @@ function initChart() {
     return;
   }
   const datasets = [
-    { label: "Temperatura · Photon 1 (°C)", metric: "temperature1", color: "--orange", axis: "y", dash: [] },
-    { label: "Temperatura · ESP8266 (°C)", metric: "temperature2", color: "--cyan", axis: "y", dash: [] },
-    { label: "Humedad · Photon 1 (%)", metric: "humidity1", color: "--orange", axis: "y1", dash: [5, 4] },
-    { label: "Humedad · ESP8266 (%)", metric: "humidity2", color: "--cyan", axis: "y1", dash: [5, 4] }
+    { label: "Temperatura media (°C)", metric: "averageTemperature", color: "--orange", axis: "y", dash: [] },
+    { label: "Humedad media (%)", metric: "averageHumidity", color: "--cyan", axis: "y1", dash: [5, 4] }
   ];
   historyChart = new Chart(document.getElementById("history-chart").getContext("2d"), {
     type: "line",
@@ -337,7 +338,7 @@ function applyTheme(theme) {
 
   if (!historyChart) return;
   historyChart.data.datasets.forEach(dataset => {
-    const colorToken = dataset.metric.endsWith("1") ? "--orange" : "--cyan";
+    const colorToken = dataset.metric === "averageTemperature" ? "--orange" : "--cyan";
     dataset.borderColor = getThemeColor(colorToken);
     dataset.backgroundColor = getThemeColor(colorToken);
   });

@@ -267,7 +267,7 @@ h1 {
 }
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 .metric-card {
@@ -438,8 +438,8 @@ h1 {
   font-size: 9px;
 }
 .legend-swatch { width: 7px; height: 7px; border-radius: 2px; }
-.temp-one { background: var(--orange); }
-.temp-two { background: var(--cyan); }
+.average-temperature { background: var(--orange); }
+.average-humidity { background: var(--cyan); }
 .chart-wrap { height: 174px; margin-top: 12px; }
 .footer {
   min-height: 58px;
@@ -461,6 +461,7 @@ h1 {
   main { padding-top: 30px; }
   .page-heading { margin-bottom: 27px; }
   .metric-card { min-height: 134px; padding: 14px; }
+  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chart-panel { margin-top: 25px; }
 }
 @media (max-width: 520px) {

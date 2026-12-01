@@ -166,7 +166,7 @@ Tambien puedes comprobar el servidor en PowerShell:
 Invoke-RestMethod http://localhost:3000/api/readings
 ```
 
-La respuesta contiene las seis lecturas, `updatedAt` y el estado de frescura independiente de `modules.photon` y `modules.esp8266`.
+La respuesta contiene las seis lecturas originales, los promedios `averageTemperature` y `averageHumidity`, `updatedAt` y el estado de frescura independiente de `modules.photon` y `modules.esp8266`.
 
 ## Lecturas MQ
 
