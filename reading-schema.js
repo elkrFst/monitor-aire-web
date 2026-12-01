@@ -3,8 +3,8 @@ const MODULE_FIELDS = {
   esp8266: ["temperature2", "humidity2", "mq2"]
 };
 const MODULE_STALE_TIMEOUTS = {
-  photon: 90000,
-  esp8266: 15000
+  photon: 10000,
+  esp8266: 10000
 };
 const PHOTON_EVENT_NAME = "photon-readings";
 

@@ -11,21 +11,26 @@
 //const char* WIFI_PASSWORD = "hola123456";
 //const char* SERVER_URL = "https://monitordeaire.site/api/readings";
 
-const char* WIFI_SSID = "FLOZAR";
-const char* WIFI_PASSWORD = "Salairalekri25$";
+//const char* WIFI_SSID = "FLOZAR";
+//const char* WIFI_PASSWORD = "Salairalekri25$";
+//const char* SERVER_URL = "https://monitordeaire.site/api/readings";
+//const char* BUZZER_URL = "https://monitordeaire.site/api/buzzer";
+
+const char* WIFI_SSID = "Lab_IoT_Pot";
+const char* WIFI_PASSWORD = "iotfie2025";
 const char* SERVER_URL = "https://monitordeaire.site/api/readings";
 const char* BUZZER_URL = "https://monitordeaire.site/api/buzzer";
 
 #define DHT_PIN D1
 #define DHT_TYPE DHT11
 #define MQ2_PIN A0
-#define RGB_RED_PIN D5
-#define RGB_GREEN_PIN D6
-#define RGB_BLUE_PIN D7
+#define LED_RED_PIN D5
+#define LED_GREEN_PIN D6
+#define LED_YELLOW_PIN D7
 #define BUZZER_PIN D2
 
-const unsigned long READ_INTERVAL_MS = 3000;
-const unsigned long POST_INTERVAL_MS = 5000;
+const unsigned long READ_INTERVAL_MS = 2000;
+const unsigned long POST_INTERVAL_MS = 2000;
 const unsigned long BUZZER_POLL_INTERVAL_MS = 3000;
 const float TEMPERATURE_WARNING_C = 30.0;
 const float TEMPERATURE_CRITICAL_C = 40.0;
@@ -44,12 +49,13 @@ bool buzzerMuted = false;
 void updateAlarm(float temperature) {
   bool red = false;
   bool green = false;
+  bool yellow = false;
   bool buzzer = false;
 
   if (!isfinite(temperature)) {
-    digitalWrite(RGB_RED_PIN, LOW);
-    digitalWrite(RGB_GREEN_PIN, LOW);
-    digitalWrite(RGB_BLUE_PIN, LOW);
+    digitalWrite(LED_RED_PIN, LOW);
+    digitalWrite(LED_GREEN_PIN, LOW);
+    digitalWrite(LED_YELLOW_PIN, LOW);
     digitalWrite(BUZZER_PIN, LOW);
     return;
   }
@@ -58,15 +64,14 @@ void updateAlarm(float temperature) {
     red = true;
     buzzer = !buzzerMuted;
   } else if (temperature >= TEMPERATURE_WARNING_C) {
-    red = true;
-    green = true;
+    yellow = true;
   } else {
     green = true;
   }
 
-  digitalWrite(RGB_RED_PIN, red ? HIGH : LOW);
-  digitalWrite(RGB_GREEN_PIN, green ? HIGH : LOW);
-  digitalWrite(RGB_BLUE_PIN, LOW);
+  digitalWrite(LED_RED_PIN, red ? HIGH : LOW);
+  digitalWrite(LED_GREEN_PIN, green ? HIGH : LOW);
+  digitalWrite(LED_YELLOW_PIN, yellow ? HIGH : LOW);
   digitalWrite(BUZZER_PIN, buzzer ? HIGH : LOW);
 }
 
@@ -227,13 +232,13 @@ void postReadings() {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(RGB_RED_PIN, OUTPUT);
-  pinMode(RGB_GREEN_PIN, OUTPUT);
-  pinMode(RGB_BLUE_PIN, OUTPUT);
+  pinMode(LED_RED_PIN, OUTPUT);
+  pinMode(LED_GREEN_PIN, OUTPUT);
+  pinMode(LED_YELLOW_PIN, OUTPUT);
   pinMode(BUZZER_PIN, OUTPUT);
-  digitalWrite(RGB_RED_PIN, LOW);
-  digitalWrite(RGB_GREEN_PIN, LOW);
-  digitalWrite(RGB_BLUE_PIN, LOW);
+  digitalWrite(LED_RED_PIN, LOW);
+  digitalWrite(LED_GREEN_PIN, LOW);
+  digitalWrite(LED_YELLOW_PIN, LOW);
   digitalWrite(BUZZER_PIN, LOW);
   dht.begin();
   WiFi.mode(WIFI_STA);

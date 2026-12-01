@@ -5,8 +5,8 @@
 #define DHT_TYPE DHT11
 #define MQ6_PIN A0
 
-const unsigned long READ_INTERVAL_MS = 3000;
-const unsigned long PUBLISH_INTERVAL_MS = 30000;
+const unsigned long READ_INTERVAL_MS = 2000;
+const unsigned long PUBLISH_INTERVAL_MS = 2000;
 
 DHT dht(DHT_PIN, DHT_TYPE);
 unsigned long lastRead = 0;

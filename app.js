@@ -239,7 +239,7 @@ function connectToReadings() {
   }
 
   pollReadings();
-  setInterval(pollReadings, 5000);
+  setInterval(pollReadings, 2000);
 }
 
 function connectToBuzzerControl() {
