@@ -7,16 +7,28 @@
 //const char* WIFI_PASSWORD = "ucolfie26";
 //const char* SERVER_URL = "https://monitordeaire.site/api/readings";
 
-const char* WIFI_SSID = "iPhone kris";
-const char* WIFI_PASSWORD = "hola123456";
+//const char* WIFI_SSID = "iPhone kris";
+//const char* WIFI_PASSWORD = "hola123456";
+//const char* SERVER_URL = "https://monitordeaire.site/api/readings";
+
+const char* WIFI_SSID = "FLOZAR";
+const char* WIFI_PASSWORD = "Salairalekri25$";
 const char* SERVER_URL = "https://monitordeaire.site/api/readings";
+const char* BUZZER_URL = "https://monitordeaire.site/api/buzzer";
 
 #define DHT_PIN D1
 #define DHT_TYPE DHT11
 #define MQ2_PIN A0
+#define RGB_RED_PIN D5
+#define RGB_GREEN_PIN D6
+#define RGB_BLUE_PIN D7
+#define BUZZER_PIN D2
 
 const unsigned long READ_INTERVAL_MS = 3000;
 const unsigned long POST_INTERVAL_MS = 5000;
+const unsigned long BUZZER_POLL_INTERVAL_MS = 3000;
+const float TEMPERATURE_WARNING_C = 30.0;
+const float TEMPERATURE_CRITICAL_C = 40.0;
 
 DHT dht(DHT_PIN, DHT_TYPE);
 float temperature2 = NAN;
@@ -24,6 +36,146 @@ float humidity2 = NAN;
 float mq2Raw = NAN;
 unsigned long lastRead = 0;
 unsigned long lastPost = 0;
+unsigned long lastBuzzerPoll = 0;
+unsigned long lastBuzzerRevision = 0;
+bool hasBuzzerRevision = false;
+bool buzzerMuted = false;
+
+void updateAlarm(float temperature) {
+  bool red = false;
+  bool green = false;
+  bool buzzer = false;
+
+  if (!isfinite(temperature)) {
+    digitalWrite(RGB_RED_PIN, LOW);
+    digitalWrite(RGB_GREEN_PIN, LOW);
+    digitalWrite(RGB_BLUE_PIN, LOW);
+    digitalWrite(BUZZER_PIN, LOW);
+    return;
+  }
+
+  if (temperature >= TEMPERATURE_CRITICAL_C) {
+    red = true;
+    buzzer = !buzzerMuted;
+  } else if (temperature >= TEMPERATURE_WARNING_C) {
+    red = true;
+    green = true;
+  } else {
+    green = true;
+  }
+
+  digitalWrite(RGB_RED_PIN, red ? HIGH : LOW);
+  digitalWrite(RGB_GREEN_PIN, green ? HIGH : LOW);
+  digitalWrite(RGB_BLUE_PIN, LOW);
+  digitalWrite(BUZZER_PIN, buzzer ? HIGH : LOW);
+}
+
+bool parseBuzzerControl(const String& body, bool& muted, unsigned long& revision) {
+  const int mutedKey = body.indexOf("\"muted\"");
+  const int revisionKey = body.indexOf("\"revision\"");
+  if (mutedKey < 0 || revisionKey < 0) return false;
+  const int mutedColon = body.indexOf(':', mutedKey);
+  const int revisionColon = body.indexOf(':', revisionKey);
+  if (mutedColon < 0 || revisionColon < 0) return false;
+
+  String mutedValue = body.substring(mutedColon + 1);
+  mutedValue.trim();
+  if (mutedValue.startsWith("true")) {
+    muted = true;
+  } else if (mutedValue.startsWith("false")) {
+    muted = false;
+  } else {
+    return false;
+  }
+
+  String revisionValue = body.substring(revisionColon + 1);
+  revisionValue.trim();
+  const int revisionEnd = revisionValue.indexOf('}');
+  if (revisionEnd >= 0) revisionValue.remove(revisionEnd);
+  revisionValue.trim();
+  if (revisionValue.length() == 0) return false;
+  for (unsigned int index = 0; index < revisionValue.length(); index++) {
+    if (revisionValue[index] < '0' || revisionValue[index] > '9') return false;
+  }
+  revision = (unsigned long)revisionValue.toInt();
+  return true;
+}
+
+void setRemoteBuzzerMuted(bool muted) {
+  BearSSL::WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  if (!http.begin(client, BUZZER_URL)) {
+    Serial.println("No se pudo iniciar la conexion al control del buzzer.");
+    return;
+  }
+
+  char payload[24];
+  snprintf(payload, sizeof(payload), "{\"muted\":%s}", muted ? "true" : "false");
+  http.addHeader("Content-Type", "application/json");
+  const int statusCode = http.POST(payload);
+  if (statusCode == HTTP_CODE_OK) {
+    bool confirmedMuted;
+    unsigned long revision;
+    if (parseBuzzerControl(http.getString(), confirmedMuted, revision)) {
+      buzzerMuted = confirmedMuted;
+      lastBuzzerRevision = revision;
+      hasBuzzerRevision = true;
+    } else {
+      Serial.println("Respuesta no valida del control del buzzer.");
+    }
+  } else if (statusCode > 0) {
+    Serial.printf("No se pudo actualizar el buzzer. HTTP %d\n", statusCode);
+  } else {
+    Serial.printf("Error al actualizar el buzzer: %s\n", http.errorToString(statusCode).c_str());
+  }
+  http.end();
+}
+
+void pollBuzzerControl() {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  BearSSL::WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  if (!http.begin(client, BUZZER_URL)) {
+    Serial.println("No se pudo iniciar la consulta del control del buzzer.");
+    return;
+  }
+
+  const int statusCode = http.GET();
+  if (statusCode != HTTP_CODE_OK) {
+    if (statusCode > 0) {
+      Serial.printf("No se pudo consultar el buzzer. HTTP %d\n", statusCode);
+    } else {
+      Serial.printf("Error al consultar el buzzer: %s\n", http.errorToString(statusCode).c_str());
+    }
+    http.end();
+    return;
+  }
+
+  bool requestedMute;
+  unsigned long revision;
+  const bool validControl = parseBuzzerControl(http.getString(), requestedMute, revision);
+  http.end();
+  if (!validControl) {
+    Serial.println("Respuesta no valida del control del buzzer.");
+    return;
+  }
+
+  if (!hasBuzzerRevision || revision != lastBuzzerRevision) {
+    lastBuzzerRevision = revision;
+    hasBuzzerRevision = true;
+    buzzerMuted = requestedMute && isfinite(temperature2) && temperature2 >= TEMPERATURE_CRITICAL_C;
+  }
+
+  const bool alarmActive = isfinite(temperature2) && temperature2 >= TEMPERATURE_CRITICAL_C;
+  if (!alarmActive) {
+    buzzerMuted = false;
+    if (requestedMute) setRemoteBuzzerMuted(false);
+  }
+  updateAlarm(temperature2);
+}
 
 void appendFloatField(char* buffer, size_t bufferSize, bool& hasField, const char* key, float value, int decimals) {
   char numBuf[16];
@@ -75,6 +227,14 @@ void postReadings() {
 
 void setup() {
   Serial.begin(115200);
+  pinMode(RGB_RED_PIN, OUTPUT);
+  pinMode(RGB_GREEN_PIN, OUTPUT);
+  pinMode(RGB_BLUE_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(RGB_RED_PIN, LOW);
+  digitalWrite(RGB_GREEN_PIN, LOW);
+  digitalWrite(RGB_BLUE_PIN, LOW);
+  digitalWrite(BUZZER_PIN, LOW);
   dht.begin();
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -100,9 +260,17 @@ void loop() {
     temperature2 = isnan(measuredTemperature) ? NAN : measuredTemperature;
     humidity2 = isnan(measuredHumidity) ? NAN : measuredHumidity;
     mq2Raw = analogRead(MQ2_PIN);
+    updateAlarm(temperature2);
+    Serial.printf("Temperatura: %.1f C | aviso desde %.1f C | alarma desde %.1f C\n",
+      temperature2, TEMPERATURE_WARNING_C, TEMPERATURE_CRITICAL_C);
     if (isnan(measuredTemperature) || isnan(measuredHumidity)) {
       Serial.println("DHT11 del modulo 2 no respondio. Revise DATA, GND y VCC.");
     }
+  }
+
+  if (now - lastBuzzerPoll >= BUZZER_POLL_INTERVAL_MS) {
+    lastBuzzerPoll = now;
+    pollBuzzerControl();
   }
 
   if (now - lastPost >= POST_INTERVAL_MS) {

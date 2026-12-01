@@ -20,11 +20,18 @@ const elements = {
   footerYear: document.getElementById("footer-year"),
   themeToggle: document.getElementById("theme-toggle"),
   themeLabel: document.getElementById("theme-label"),
-  themeColor: document.querySelector('meta[name="theme-color"]')
+  themeColor: document.querySelector('meta[name="theme-color"]'),
+  temperatureAlarm: document.getElementById("temperature-alarm"),
+  temperatureAlarmLabel: document.getElementById("temperature-alarm-label"),
+  buzzerControlStatus: document.getElementById("buzzer-control-status"),
+  buzzerToggle: document.getElementById("buzzer-toggle")
 };
 let historyChart;
 let eventStream;
 let hasReceivedData = false;
+let temperatureAlarmState = "unknown";
+const buzzerControl = { muted: false, revision: 0, available: false, pending: false };
+let buzzerControlMessage = "Consultando el control del buzzer...";
 
 function setConnection(state, label) {
   elements.connection.dataset.state = state;
@@ -60,6 +67,7 @@ function markReadingsStale() {
   }
   setConnection("offline", "Sin lecturas · módulo desconectado");
   elements.updated.textContent = "--:--:--";
+  updateTemperatureAlarm(null);
 }
 
 function setMetric(metric, value) {
@@ -97,6 +105,90 @@ function addToHistory(values) {
   historyChart.update("none");
 }
 
+function renderBuzzerControl() {
+  elements.buzzerToggle.textContent = buzzerControl.muted ? "Reactivar buzzer" : "Silenciar buzzer";
+  elements.buzzerToggle.disabled =
+    temperatureAlarmState !== "critical" ||
+    !buzzerControl.available ||
+    buzzerControl.pending;
+  elements.buzzerControlStatus.textContent = buzzerControl.pending
+    ? "Enviando orden al ESP8266..."
+    : buzzerControlMessage;
+}
+
+function updateTemperatureAlarm(value) {
+  if (value === null) {
+    temperatureAlarmState = "unknown";
+    elements.temperatureAlarm.dataset.state = "unknown";
+    elements.temperatureAlarmLabel.textContent = "Sin lectura del ESP8266";
+  } else if (value >= 40) {
+    temperatureAlarmState = "critical";
+    elements.temperatureAlarm.dataset.state = "critical";
+    elements.temperatureAlarmLabel.textContent = `${value.toFixed(1)} °C · Alarma alta`;
+  } else if (value >= 30) {
+    temperatureAlarmState = "warning";
+    elements.temperatureAlarm.dataset.state = "warning";
+    elements.temperatureAlarmLabel.textContent = `${value.toFixed(1)} °C · Precaución`;
+  } else {
+    temperatureAlarmState = "normal";
+    elements.temperatureAlarm.dataset.state = "normal";
+    elements.temperatureAlarmLabel.textContent = `${value.toFixed(1)} °C · Normal`;
+  }
+  renderBuzzerControl();
+}
+
+async function pollBuzzerControl() {
+  try {
+    const response = await fetch("/api/buzzer", { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const state = await response.json();
+    if (typeof state.muted !== "boolean" || !Number.isSafeInteger(state.revision)) {
+      throw new Error("Respuesta de control del buzzer no válida");
+    }
+    buzzerControl.muted = state.muted;
+    buzzerControl.revision = state.revision;
+    buzzerControl.available = true;
+    buzzerControlMessage = state.muted
+      ? "Silencio solicitado; se rearma al bajar de 40 °C."
+      : "Control del buzzer disponible.";
+  } catch (error) {
+    console.error("No se pudo consultar el control del buzzer:", error);
+    buzzerControl.available = false;
+    buzzerControlMessage = "No se pudo conectar con el control remoto.";
+  }
+  renderBuzzerControl();
+}
+
+async function toggleBuzzer() {
+  if (temperatureAlarmState !== "critical" || !buzzerControl.available || buzzerControl.pending) return;
+
+  buzzerControl.pending = true;
+  renderBuzzerControl();
+  try {
+    const response = await fetch("/api/buzzer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ muted: !buzzerControl.muted })
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const state = await response.json();
+    if (typeof state.muted !== "boolean" || !Number.isSafeInteger(state.revision)) {
+      throw new Error("Respuesta de control del buzzer no válida");
+    }
+    buzzerControl.muted = state.muted;
+    buzzerControl.revision = state.revision;
+    buzzerControlMessage = state.muted
+      ? "Silencio solicitado; el ESP8266 lo recibe en unos segundos."
+      : "Reactivación solicitada al ESP8266.";
+  } catch (error) {
+    console.error("No se pudo cambiar el estado del buzzer:", error);
+    buzzerControlMessage = "No se pudo enviar la orden. Intenta de nuevo.";
+  } finally {
+    buzzerControl.pending = false;
+    renderBuzzerControl();
+  }
+}
+
 function updateDashboard(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     setConnection("error", "Se recibieron datos no válidos");
@@ -113,6 +205,7 @@ function updateDashboard(payload) {
     latestValues[metric] = value;
     setMetric(metric, value);
   }
+  updateTemperatureAlarm(latestValues.temperature2);
 
   if (payload.updatedAt) {
     addToHistory(latestValues);
@@ -147,6 +240,11 @@ function connectToReadings() {
 
   pollReadings();
   setInterval(pollReadings, 5000);
+}
+
+function connectToBuzzerControl() {
+  pollBuzzerControl();
+  setInterval(pollBuzzerControl, 3000);
 }
 
 function initChart() {
@@ -259,8 +357,10 @@ elements.themeToggle.addEventListener("click", () => {
   const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   applyTheme(nextTheme);
 });
+elements.buzzerToggle.addEventListener("click", toggleBuzzer);
 
 elements.footerYear.textContent = new Date().getFullYear();
 initChart();
 applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
 connectToReadings();
+connectToBuzzerControl();

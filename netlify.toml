@@ -3,6 +3,12 @@
   functions = "netlify/functions"
 
 [[redirects]]
+  from = "/api/buzzer"
+  to = "/.netlify/functions/buzzer"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/readings"
   to = "/.netlify/functions/readings"
   status = 200

@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const {
   MODULE_FIELDS,
   buildDashboardReadings,
+  decodeBuzzerControl,
   decodeReadingUpdate
 } = require("./reading-schema");
 
@@ -21,6 +22,7 @@ const moduleRecords = Object.fromEntries(moduleNames.map(source => [source, null
 const STALE_CHECK_INTERVAL_MS = 5000;
 const clients = new Set();
 let lastBroadcastFreshness = null;
+let buzzerControl = { muted: false, revision: 0 };
 
 function sendJson(response, statusCode, body) {
   response.writeHead(statusCode, {
@@ -86,6 +88,36 @@ async function handleReadings(request, response) {
   sendJson(response, 200, { ok: true, source: update.source, updatedAt: moduleRecords[update.source].updatedAt });
 }
 
+async function handleBuzzer(request, response) {
+  if (request.method === "GET") {
+    sendJson(response, 200, buzzerControl);
+    return;
+  }
+  if (request.method !== "POST") {
+    sendJson(response, 405, { error: "Metodo no permitido." });
+    return;
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(await readRequestBody(request));
+  } catch (error) {
+    const statusCode = error.statusCode || 400;
+    if (!response.destroyed) {
+      sendJson(response, statusCode, { error: statusCode === 400 ? "JSON invalido." : error.message });
+    }
+    return;
+  }
+
+  const control = decodeBuzzerControl(payload);
+  if (control.error) {
+    sendJson(response, 400, { error: control.error });
+    return;
+  }
+  buzzerControl = { muted: control.muted, revision: buzzerControl.revision + 1 };
+  sendJson(response, 200, { ok: true, ...buzzerControl });
+}
+
 function handleEvents(request, response) {
   response.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8",
@@ -103,6 +135,10 @@ const server = http.createServer((request, response) => {
 
   if (request.method === "GET" && requestUrl.pathname === "/api/readings") {
     sendJson(response, 200, buildDashboardReadings(moduleRecords));
+    return;
+  }
+  if (requestUrl.pathname === "/api/buzzer") {
+    handleBuzzer(request, response);
     return;
   }
   if (request.method === "GET" && requestUrl.pathname === "/api/events") {

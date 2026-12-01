@@ -16,6 +16,7 @@ Esta guia supone que tu ESP8266 es una **placa de desarrollo NodeMCU (ESP-12E/ES
 - Dos DHT11 y modulos MQ-2 y MQ-6 con salida analogica `AO`.
 - Fuente regulada de **5 V** para los modulos MQ. Reserva al menos 500 mA para cada calefactor MQ; usa una fuente con capacidad suficiente para ambos si comparten fuente.
 - Cables y cuatro resistencias para los divisores de voltaje: dos de **10 kΩ** y dos de **20 kΩ**.
+- Para el semaforo del ESP8266: un LED RGB de catodo comun, tres resistencias de **330 Ω**, un transistor NPN (por ejemplo, 2N2222), una resistencia de **1 kΩ** para su base, un diodo 1N400x y un buzzer activo. Usa una alimentacion adecuada al voltaje indicado en el buzzer.
 - Una fuente USB para cada placa.
 
 Los calefactores de los MQ consumen bastante mas que un pin de 3.3 V. No los alimentes desde el pin 3V3 del Photon o del ESP8266. Alimenta cada placa por USB y los modulos MQ desde 5 V regulados. En cada esquina, une el GND de la placa con el GND de su sensor MQ y su fuente de 5 V. No unas el positivo de 5 V con los pines `3V3`, `A0` o `TX`. No hace falta conectar las tierras de una esquina con la otra.
@@ -49,6 +50,28 @@ El divisor del MQ-6 queda asi: `MQ-6 AO → 10 kΩ → A0 del Photon → 20 kΩ 
 | Divisor del MQ-2 | Resistencia de 20 kΩ | Entre `A0` y GND |
 
 El divisor del MQ-2 queda asi: `MQ-2 AO → 10 kΩ → A0 del NodeMCU → 20 kΩ → GND`. La pagina muestra la lectura analogica sin convertir: un entero ADC entre **0 y 1023**. El NodeMCU envia los datos por Wi-Fi y no necesita cable USB de datos permanente despues de cargar su programa.
+
+### Semaforo y buzzer — solo ESP8266
+
+El Photon queda sin cambios y no controla esta alarma. El ESP8266 usa la temperatura del DHT11 para indicar verde por debajo de 30 °C, amarillo desde 30 °C y rojo desde 40 °C; amarillo enciende rojo y verde a la vez. El buzzer suena en rojo.
+
+| Componente | Conexion |
+|---|---|
+| Catodo comun del LED RGB | `GND` del NodeMCU |
+| Pata roja del RGB | A `D5` mediante una resistencia de **330 Ω** |
+| Pata verde del RGB | A `D6` mediante una resistencia de **330 Ω** |
+| Pata azul del RGB | A `D7` mediante una resistencia de **330 Ω**; el programa la mantiene apagada |
+| `D2` del NodeMCU | A la base del transistor NPN mediante una resistencia de **1 kΩ** |
+| Emisor del transistor NPN | `GND` comun |
+| Colector del transistor NPN | Terminal `-` del buzzer |
+| Terminal `+` del buzzer | Alimentacion que coincida con el voltaje impreso en el buzzer |
+| Diodo 1N400x (en paralelo con el buzzer) | Extremo con banda al `+`; el otro extremo al `-` |
+
+Conecta el negativo de la alimentacion del buzzer al mismo `GND` del NodeMCU. No conectes el buzzer directamente a un pin GPIO ni apliques 5 V a un GPIO. Verifica el orden base/colector/emisor en la hoja de datos de tu transistor; el orden fisico cambia entre modelos. Si no puedes leer el voltaje/tipo del buzzer o identificar el transistor, no lo energices hasta confirmar esos datos.
+
+Las patas RGB descritas aqui son, mirando el LED como indicaste, rojo, catodo comun, verde y azul. Cada color lleva su propia resistencia. El programa supone catodo comun; si el LED no enciende, desconecta y verifica la identificacion antes de cambiar conexiones.
+
+El panel muestra el mismo estado termico del ESP8266. Al llegar a 40 °C, el boton permite silenciar o reactivar el buzzer; el ESP8266 consulta la orden por Internet y vuelve a habilitar el buzzer cuando la temperatura baja de 40 °C. Este control requiere que el sitio desplegado incluya la funcion `/api/buzzer` y que el ESP8266 tenga la version nueva del firmware. El sistema es demostrativo, no un termostato ni una alarma certificada.
 
 Los modulos DHT11 de tres pines suelen incluir la resistencia pull-up. Si tienes un DHT11 desnudo de cuatro pines, conecta una resistencia de **10 kΩ entre DATA y VCC**. Revisa las etiquetas de tu modulo antes de conectar; el orden fisico de los pines no es igual en todos.
 
@@ -85,8 +108,8 @@ Para que `https://monitordeaire.site` muestre las lecturas reales, el proyecto u
 
 3. En Netlify, abre **Project configuration → Environment variables** y agrega `NETLIFY_BLOBS_TOKEN`. El valor debe ser un **Personal access token** de Netlify. Se crea desde la configuracion de usuario, en **Applications → Personal access tokens**. Guárdalo como variable secreta solo en Netlify; no lo pegues en el firmware, no lo envies por chat y no lo subas al repositorio. El ID del sitio ya esta configurado en la funcion.
 4. Guarda la variable y dispara un nuevo deploy de produccion para que la funcion reciba la configuracion.
-5. Cambia en `esp8266_modulo2/esp8266_modulo2.ino` `SERVER_URL` por `https://monitordeaire.site/api/readings`. Para pruebas locales puedes volver temporalmente a `http://IP_DE_LA_COMPUTADORA:3000/api/readings`.
-6. El ESP8266 usa TLS en el firmware. Vuelve a cargarlo despues de cambiar la URL. Este firmware solo envia las lecturas del propio ESP8266.
+5. Cambia en `esp8266_modulo2/esp8266_modulo2.ino` `SERVER_URL` por `https://monitordeaire.site/api/readings` y `BUZZER_URL` por `https://monitordeaire.site/api/buzzer`. Para pruebas locales, usa la IP de la computadora y el puerto 3000 en ambas URL (`/api/readings` y `/api/buzzer`).
+6. El ESP8266 usa TLS en el firmware. Vuelve a cargarlo despues de cambiar las URL. Este firmware envia sus lecturas y consulta el estado de silencio del buzzer.
 7. Verifica la API publica en PowerShell:
 
    ```powershell
@@ -125,7 +148,7 @@ Si el Photon no aparece en linea o quieres cargarlo por USB, puedes usar **Parti
 5. En la parte superior del archivo reemplaza:
    - `WIFI_SSID` por el nombre exacto de tu Wi-Fi.
    - `WIFI_PASSWORD` por la clave de esa red.
-   - `SERVER_URL` por `https://monitordeaire.site/api/readings` para el montaje final. Para una prueba local del ESP, puedes usar la IP que imprimio `node server.js`, conservando `:3000/api/readings`.
+   - `SERVER_URL` por `https://monitordeaire.site/api/readings` y `BUZZER_URL` por `https://monitordeaire.site/api/buzzer`. Para una prueba local, usa la IP que imprimio `node server.js`, conservando `:3000/api/readings` y `:3000/api/buzzer`.
 6. Selecciona la tarjeta **NodeMCU 1.0 (ESP-12E Module)** y el puerto USB correcto; compila y carga el programa.
 7. Abre el Monitor serie a 115200 baudios. Debe mostrar que se conecto al Wi-Fi y respuestas `HTTP 200` al enviar lecturas.
 
@@ -156,3 +179,5 @@ El panel presenta directamente el conteo del convertidor analogico-digital (ADC)
 - **Temperatura/humedad aparece como `--`:** revisa DATA, VCC, GND, pull-up del DHT11 y espera al siguiente ciclo de lectura.
 - **No llegan datos del Photon:** revisa que aparezca el evento `photon-readings` en Particle Console, que el Photon este conectado a Particle Cloud y que el webhook este habilitado. Si hay evento, pero no llega al sitio, revisa el resultado de entrega del webhook en Particle Console.
 - **El valor MQ se queda en 0 o cambia poco:** espera el calentamiento indicado por el fabricante y revisa alimentacion de 5 V, AO, divisor y GND. No ajustes el divisor suponiendo que el ADC aguanta mas voltaje.
+- **El semaforo no cambia o el buzzer no suena:** abre el Monitor serie a 115200 y compara la temperatura con los umbrales de 30 °C y 40 °C. Revisa las resistencias del RGB, el catodo comun y el transistor; confirma tambien el voltaje nominal y la polaridad del buzzer.
+- **El boton no silencia el buzzer:** confirma que Netlify tenga desplegada la funcion `/api/buzzer`, que `BUZZER_URL` apunte al sitio correcto y que el ESP8266 use el firmware actualizado y tenga Wi-Fi.

@@ -122,6 +122,20 @@
             <div class="metric-bottom"><span class="metric-state" id="mq2-state">Sin datos</span><span class="metric-source">0–1023</span></div>
           </article>
         </div>
+        <div class="temperature-alarm" id="temperature-alarm" data-state="unknown">
+          <div class="traffic-light" aria-hidden="true">
+            <span class="signal-light signal-red"></span>
+            <span class="signal-light signal-yellow"></span>
+            <span class="signal-light signal-green"></span>
+          </div>
+          <div class="alarm-copy">
+            <span class="eyebrow">SEMÁFORO TÉRMICO</span>
+            <strong id="temperature-alarm-label">Esperando temperatura</strong>
+            <span class="alarm-range">Verde &lt;30 °C · Amarillo 30–39.9 °C · Rojo ≥40 °C</span>
+            <span id="buzzer-control-status" aria-live="polite">Control del buzzer sin conexión</span>
+          </div>
+          <button class="buzzer-toggle" id="buzzer-toggle" type="button" disabled>Silenciar buzzer</button>
+        </div>
       </section>
 
       <section class="panel chart-panel" aria-labelledby="history-title">

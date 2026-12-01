@@ -342,6 +342,76 @@ h1 {
 }
 .metric-card[data-state="connected"] .metric-state { color: var(--green); }
 
+.temperature-alarm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.traffic-light {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+.signal-light {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  opacity: .2;
+}
+.signal-red { background: var(--danger); }
+.signal-yellow { background: var(--orange); }
+.signal-green { background: var(--green); }
+.temperature-alarm[data-state="critical"] .signal-red,
+.temperature-alarm[data-state="warning"] .signal-yellow,
+.temperature-alarm[data-state="normal"] .signal-green {
+  opacity: 1;
+  box-shadow: 0 0 10px currentColor;
+}
+.temperature-alarm[data-state="critical"] .signal-red { color: var(--danger); }
+.temperature-alarm[data-state="warning"] .signal-yellow { color: var(--orange); }
+.temperature-alarm[data-state="normal"] .signal-green { color: var(--green); }
+.alarm-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.alarm-copy strong {
+  font: 700 12px "Manrope", sans-serif;
+}
+.alarm-range,
+#buzzer-control-status {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+.temperature-alarm[data-state="critical"] .alarm-copy strong { color: var(--danger); }
+.temperature-alarm[data-state="warning"] .alarm-copy strong { color: var(--orange); }
+.temperature-alarm[data-state="normal"] .alarm-copy strong { color: var(--green); }
+.buzzer-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.buzzer-toggle:hover:not(:disabled) { background: var(--surface-hover); }
+.buzzer-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.buzzer-toggle:disabled { color: var(--subtle); cursor: not-allowed; opacity: .65; }
+
 .panel {
   border: 1px solid var(--line);
   border-radius: 11px;
@@ -421,6 +491,10 @@ h1 {
   .metric-value { font-size: 25px; }
   .metric-unit, .metric-state, .metric-source { font-size: 8px; }
   .metric-bottom { margin-top: 11px; padding-top: 8px; }
+  .temperature-alarm { grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 11px; }
+  .traffic-light { gap: 4px; padding: 7px; }
+  .signal-light { width: 11px; height: 11px; }
+  .buzzer-toggle { grid-column: 1 / -1; width: 100%; }
   .module-title-group h2 { font-size: 13px; }
   .chart-panel { padding: 14px 12px 10px; }
   .chart-legend { gap: 8px; }

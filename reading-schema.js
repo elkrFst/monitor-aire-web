@@ -77,6 +77,13 @@ function decodeReadingUpdate(value) {
   return { source, readings };
 }
 
+function decodeBuzzerControl(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.muted !== "boolean") {
+    return { error: "Se esperaba un objeto con muted booleano." };
+  }
+  return { muted: value.muted };
+}
+
 function buildDashboardReadings(records, now = Date.now()) {
   const readings = Object.fromEntries(
     Object.values(MODULE_FIELDS).flat().map(key => [key, null])
@@ -120,5 +127,6 @@ module.exports = {
   MODULE_FIELDS,
   MODULE_STALE_TIMEOUTS,
   buildDashboardReadings,
+  decodeBuzzerControl,
   decodeReadingUpdate
 };

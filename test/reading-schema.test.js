@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const webhook = require("../particle-webhook.json");
 const {
   buildDashboardReadings,
+  decodeBuzzerControl,
   decodeReadingUpdate
 } = require("../reading-schema");
 
@@ -39,6 +40,12 @@ test("rejects readings outside the sensor range", () => {
   });
 
   assert.match(update.error, /fuera del rango/);
+});
+
+test("validates remote buzzer mute commands", () => {
+  assert.deepEqual(decodeBuzzerControl({ muted: true }), { muted: true });
+  assert.match(decodeBuzzerControl({ muted: "true" }).error, /muted booleano/);
+  assert.match(decodeBuzzerControl(null).error, /muted booleano/);
 });
 
 test("merges fresh module readings and independently clears stale modules", () => {
